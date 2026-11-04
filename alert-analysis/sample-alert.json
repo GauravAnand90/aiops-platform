@@ -1,0 +1,7 @@
+{
+  "alertname": "HighCPUUsage",
+  "instance": "production-app",
+  "severity": "critical",
+  "cpu_usage": "95%"
+}
+
