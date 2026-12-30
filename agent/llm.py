@@ -10,7 +10,7 @@ BACKEND = os.environ.get("LLM_BACKEND", "ollama")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b")
 BEDROCK_MODEL_ID = os.environ.get("BEDROCK_MODEL_ID")
-ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-4-5")
+ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-5-5")
 REGION = os.environ.get("AWS_REGION", "us-east-2")
 
 
@@ -70,6 +70,9 @@ def _anthropic(system, messages, tools, max_tokens):
     headers = {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
     for attempt in range(5):
         r = requests.post("https://api.anthropic.com/v1/messages", headers=headers, json=body, timeout=120)
+        if r.status_code == 400 and "temperature" in r.text and "temperature" in body:
+            body.pop("temperature")
+            continue
         if r.status_code in (429, 500, 529):
             time.sleep(2 ** attempt)
             continue
