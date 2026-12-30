@@ -1,0 +1,414 @@
+{
+  "model": "anthropic/claude-haiku-4-5",
+  "run_at": "20261230-114514",
+  "results": [
+    {
+      "id": "image_pull",
+      "split": "dev",
+      "expected": [
+        "image_pull"
+      ],
+      "got": "image_pull",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "root_cause_category": "image_pull",
+        "affected_object": "deployment/api in namespace shop",
+        "summary": "The api deployment rollout is failing because the new ReplicaSet is trying to pull a non-existent container image. The deployment was updated to use image \"ghcr.io/stefanprodan/podinfo:does-not-exist\" which cannot be found in the registry.",
+        "evidence": [
+          "Pod api-7f76d49568-br8d9 status is ImagePullBackOff",
+          "Deployment spec shows Image: ghcr.io/stefanprodan/podinfo:does-not-exist",
+          "Event shows: Failed to pull image \"ghcr.io/stefanprodan/podinfo:does-not-exist\": rpc error: code = NotFound desc = failed to pull and unpack image \"ghcr.io/stefanprodan/podinfo:does-not-exist\": failed to resolve reference \"ghcr.io/stefanprodan/podinfo:does-not-exist\": ghcr.io/stefanprodan/podinfo:does-not-exist: not found",
+          "Rollout history shows current images: ghcr.io/stefanprodan/podinfo:does-not-exist (revision 2)",
+          "Old ReplicaSet api-7bd844644c has 2/2 replicas running successfully with the previous image",
+          "New ReplicaSet api-7f76d49568 has 0/1 replicas ready due to image pull failure"
+        ],
+        "confidence": 0.99,
+        "next_step": "Rollback the deployment to the previous revision (revision 1) or update the deployment with a valid container image tag. Verify the correct image URI before redeploying.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "5be3bf09",
+        "model": "anthropic/claude-haiku-4-5",
+        "tool_calls": 5,
+        "seconds": 9.6,
+        "input_tokens": 8814,
+        "output_tokens": 880,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "rollout_history",
+          "get_events",
+          "describe"
+        ]
+      }
+    },
+    {
+      "id": "oom_killed",
+      "split": "dev",
+      "expected": [
+        "oom_killed"
+      ],
+      "got": "oom_killed",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "root_cause_category": "oom_killed",
+        "affected_object": "deployment/worker in namespace shop",
+        "summary": "The worker deployment keeps restarting because the container is being OOMKilled. The application allocates 300MB of memory but the container memory limit is only 64Mi.",
+        "evidence": [
+          "Pod worker-75677fdb78-m5qq2 status: OOMKilled with 3 restarts",
+          "Container memory limit: 64Mi",
+          "Container memory request: 32Mi",
+          "Application command allocates 300MB: a = b'x' * (300 * 1024 * 1024)",
+          "Exit code 137 indicates OOMKilled (SIGKILL)",
+          "Events show repeated BackOff restarting failed container"
+        ],
+        "confidence": 0.99,
+        "next_step": "Increase the memory limit in the worker deployment to at least 320Mi to accommodate the 300MB allocation plus overhead. Update the deployment spec with appropriate memory limits and requests.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "d44890e3",
+        "model": "anthropic/claude-haiku-4-5",
+        "tool_calls": 5,
+        "seconds": 11.7,
+        "input_tokens": 13033,
+        "output_tokens": 1035,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "get_events",
+          "get_logs",
+          "describe"
+        ]
+      }
+    },
+    {
+      "id": "crash_loop",
+      "split": "holdout",
+      "expected": [
+        "crash_loop"
+      ],
+      "got": "bad_config",
+      "correct": false,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": false,
+      "finding": {
+        "root_cause_category": "bad_config",
+        "affected_object": "deployment/worker in namespace shop",
+        "summary": "The worker deployment pod is crashing repeatedly due to a malformed startup command that intentionally exits with code 1, simulating a database connection failure.",
+        "evidence": [
+          "Pod worker-864d8c65b7-vq9bl has 3 restarts and Error status",
+          "Container command is: python -c print('FATAL: cannot connect to database at db:5432'); raise SystemExit(1)",
+          "Pod logs show: FATAL: cannot connect to database at db:5432",
+          "Events show BackOff restarting failed container python",
+          "Prometheus metric shows kube_pod_container_status_restarts_total = 3"
+        ],
+        "confidence": 0.95,
+        "next_step": "Fix the deployment's container command to run a valid Python application instead of the hardcoded exit command. Verify the actual application code and database connectivity configuration, then redeploy.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "9ef4bc8a",
+        "model": "anthropic/claude-haiku-4-5",
+        "tool_calls": 6,
+        "seconds": 11.0,
+        "input_tokens": 10512,
+        "output_tokens": 952,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "get_events",
+          "get_logs",
+          "rollout_history",
+          "prom_query"
+        ]
+      }
+    },
+    {
+      "id": "missing_configmap",
+      "split": "dev",
+      "expected": [
+        "bad_config"
+      ],
+      "got": "bad_config",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "root_cause_category": "bad_config",
+        "affected_object": "deployment/api in namespace shop",
+        "summary": "The new pod for deployment api cannot start because it references a missing ConfigMap \"api-config\" that is required but does not exist.",
+        "evidence": [
+          "Pod api-74ff8df997-5jh7q has status CreateContainerConfigError",
+          "Event shows: 'Error: configmap \"api-config\" not found'",
+          "Deployment pod template specifies 'Environment Variables from: api-config ConfigMap Optional: false'",
+          "kubectl describe configmap api-config returns NotFound error",
+          "Old ReplicaSet api-7bd844644c has 2/2 running replicas (from revision 1), but new ReplicaSet api-74ff8df997 cannot start (from revision 2)"
+        ],
+        "confidence": 0.95,
+        "next_step": "Restore or recreate the missing ConfigMap 'api-config' in the shop namespace. Verify the ConfigMap exists and contains the expected configuration, then the new pods should start automatically.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "ee3a13a8",
+        "model": "anthropic/claude-haiku-4-5",
+        "tool_calls": 5,
+        "seconds": 8.0,
+        "input_tokens": 7493,
+        "output_tokens": 720,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "get_events",
+          "rollout_history",
+          "describe"
+        ]
+      }
+    },
+    {
+      "id": "readiness_probe",
+      "split": "dev",
+      "expected": [
+        "readiness_probe"
+      ],
+      "got": "readiness_probe",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "root_cause_category": "readiness_probe",
+        "affected_object": "deployment/api in namespace shop",
+        "summary": "The readiness probe is configured to check a non-existent endpoint `/does-not-exist`, causing pods to fail readiness checks with HTTP 404 errors despite the application running normally.",
+        "evidence": [
+          "Readiness probe configured as: http-get http://:9898/does-not-exist",
+          "Pod api-6b56b986f9-g5xlr status: Running but 0/1 Ready",
+          "Readiness probe failure: HTTP probe failed with statuscode: 404",
+          "Application logs show successful startup: Starting podinfo version 6.7.1 on port 9898",
+          "Old replica set api-7bd844644c pods are Ready (1/1) with different configuration",
+          "Rolling update in progress: NewReplicaSet api-6b56b986f9 (1/1 replicas created) vs OldReplicaSet api-7bd844644c (2/2 replicas)"
+        ],
+        "confidence": 0.95,
+        "next_step": "Update the deployment's readiness probe to check a valid endpoint (e.g., `/healthz` which is used for liveness probe) instead of `/does-not-exist`. This will allow the new pods to pass readiness checks and complete the rolling update.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "2b642db4",
+        "model": "anthropic/claude-haiku-4-5",
+        "tool_calls": 5,
+        "seconds": 8.8,
+        "input_tokens": 7694,
+        "output_tokens": 963,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "get_events",
+          "get_logs",
+          "rollout_history"
+        ]
+      }
+    },
+    {
+      "id": "cpu_unschedulable",
+      "split": "dev",
+      "expected": [
+        "resource_limits"
+      ],
+      "got": "resource_limits",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "root_cause_category": "resource_limits",
+        "affected_object": "deployment/web in namespace shop",
+        "summary": "The rollout of deployment web is stuck because the new pod cannot be scheduled. The scheduler reports insufficient CPU on the worker node, even though the node shows 10 cores allocatable with only 240m currently allocated.",
+        "evidence": [
+          "Pod web-7f65d888b4-d8gj7 is in Pending status with PodScheduled=False",
+          "Scheduler event: '0/2 nodes are available: 1 Insufficient cpu, 1 node(s) had untolerated taint(s)'",
+          "Pod requests 50m CPU but aiops-worker node reports insufficient CPU",
+          "aiops-control-plane has node-role.kubernetes.io/control-plane:NoSchedule taint",
+          "Deployment shows 1 updated, 3 total, 2 available, 1 unavailable replicas - stuck in rolling update"
+        ],
+        "confidence": 0.85,
+        "next_step": "Investigate the aiops-worker node's kubelet configuration and resource limits. Check if there's a CPU limit set on the node, a resource quota on the shop namespace, or if the kubelet has a MaxPods or CPU reservation that's preventing scheduling. Also verify the node's actual available CPU resources using 'kubectl top node' or checking kubelet logs.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "2844391e",
+        "model": "anthropic/claude-haiku-4-5",
+        "tool_calls": 12,
+        "seconds": 25.9,
+        "input_tokens": 50836,
+        "output_tokens": 2116,
+        "tools_used": [
+          "rollout_history",
+          "describe",
+          "list_pods",
+          "describe",
+          "get_events",
+          "describe",
+          "prom_query",
+          "prom_query",
+          "describe",
+          "prom_query",
+          "prom_query",
+          "describe"
+        ]
+      }
+    },
+    {
+      "id": "wrong_port_config",
+      "split": "holdout",
+      "expected": [
+        "bad_config"
+      ],
+      "got": "bad_config",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "root_cause_category": "bad_config",
+        "affected_object": "deployment/api in namespace shop",
+        "summary": "The api deployment's health check probes are configured for port 9898, but the ConfigMap api-config was changed to set PODINFO_PORT to 9999, causing the application to listen on the wrong port and fail all health checks.",
+        "evidence": [
+          "Pod logs show application starting on port 9999: 'port:9999' and 'addr::9999'",
+          "ConfigMap api-config contains PODINFO_PORT: 9999",
+          "Deployment readiness probe configured for http://:9898/readyz",
+          "Deployment liveness probe configured for http://:9898/healthz",
+          "Events show 'Readiness probe failed: Get http://10.244.1.76:9898/readyz: dial tcp 10.244.1.76:9898: connect: connection refused'",
+          "Events show 'Liveness probe failed: Get http://10.244.1.76:9898/healthz: dial tcp 10.244.1.76:9898: connect: connection refused'",
+          "Pod api-b94d8d966-hxjxk is 0/1 Ready and failing health checks"
+        ],
+        "confidence": 0.95,
+        "next_step": "Update the deployment's readiness and liveness probe port from 9898 to 9999 to match the PODINFO_PORT configured in the api-config ConfigMap. Alternatively, revert the ConfigMap change to use port 9898 if that was unintended.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "16880ae0",
+        "model": "anthropic/claude-haiku-4-5",
+        "tool_calls": 6,
+        "seconds": 11.6,
+        "input_tokens": 8271,
+        "output_tokens": 1119,
+        "tools_used": [
+          "describe",
+          "rollout_history",
+          "list_pods",
+          "get_events",
+          "get_logs",
+          "describe"
+        ]
+      }
+    },
+    {
+      "id": "service_selector",
+      "split": "holdout",
+      "expected": [
+        "service_selector"
+      ],
+      "got": "service_selector",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "root_cause_category": "service_selector",
+        "affected_object": "service/web in namespace shop",
+        "summary": "Service web has selector app=web-v2 but deployment web creates pods with label app=web, causing no backends to be available.",
+        "evidence": [
+          "Service web selector: app=web-v2 (from describe service output)",
+          "Deployment web selector: app=web (from describe deployment output)",
+          "Pod web-6b777bdfc7-ztk8x labels: app=web (from describe pod output)",
+          "Service endpoints: empty (from describe service output)",
+          "Pods are Running and Ready but not matched by service selector"
+        ],
+        "confidence": 0.99,
+        "next_step": "Update the service web selector from app=web-v2 to app=web to match the deployment's pod labels, or update the deployment to use app=web-v2 labels. The service selector must match the pod labels for endpoints to be discovered.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "5143ce1f",
+        "model": "anthropic/claude-haiku-4-5",
+        "tool_calls": 6,
+        "seconds": 10.7,
+        "input_tokens": 9987,
+        "output_tokens": 960,
+        "tools_used": [
+          "describe",
+          "list_pods",
+          "get_events",
+          "describe",
+          "rollout_history",
+          "describe"
+        ]
+      }
+    },
+    {
+      "id": "healthy_false_alarm",
+      "split": "dev",
+      "expected": [
+        "unknown"
+      ],
+      "got": "unknown",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "root_cause_category": "unknown",
+        "affected_object": "",
+        "summary": "Step limit reached",
+        "evidence": [],
+        "confidence": 0,
+        "next_step": "Human investigation needed",
+        "escalate": true
+      },
+      "stats": {
+        "investigation": "3ce5faaf",
+        "model": "anthropic/claude-haiku-4-5",
+        "tool_calls": 26,
+        "seconds": 27.7,
+        "input_tokens": 94084,
+        "output_tokens": 2486,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "get_events",
+          "rollout_history",
+          "describe",
+          "get_logs",
+          "get_logs",
+          "prom_query",
+          "prom_query",
+          "prom_query",
+          "prom_query",
+          "prom_query",
+          "describe",
+          "prom_query",
+          "prom_query",
+          "prom_query",
+          "prom_query",
+          "describe",
+          "prom_query",
+          "prom_query",
+          "prom_query",
+          "prom_query",
+          "prom_query",
+          "prom_query",
+          "prom_query",
+          "get_logs"
+        ]
+      }
+    }
+  ]
+}

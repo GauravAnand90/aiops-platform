@@ -11,15 +11,31 @@ from agent.tools import TOOL_SPECS, run_tool
 
 MAX_STEPS = int(os.environ.get("MAX_STEPS", "12"))
 ESCALATE_BELOW = 0.6
+MAX_SECONDS = int(os.environ.get("MAX_SECONDS", "180"))
 
 CATEGORIES = ["image_pull", "oom_killed", "crash_loop", "bad_config", "readiness_probe",
-              "dns", "resource_limits", "bad_deploy", "unknown"]
+              "dns", "service_selector", "resource_limits", "bad_deploy", "unknown"]
+
+CATEGORY_HELP = (
+    "image_pull: the container image cannot be pulled. "
+    "oom_killed: the container was killed for exceeding its memory limit (OOMKilled, exit 137). "
+    "crash_loop: the container starts and then exits on its own because of the app or its command, "
+    "including app-level errors it reports before exiting. "
+    "bad_config: a Kubernetes config object is missing or holds a wrong value (ConfigMap, Secret, "
+    "or a value inside them), so pods cannot start or cannot serve. "
+    "readiness_probe: the app runs but its readiness probe fails, so pods never become Ready. "
+    "dns: in-cluster name resolution fails. "
+    "service_selector: a Service selects no pods, so it has no endpoints. "
+    "resource_limits: pods cannot be scheduled or are throttled because of CPU or memory requests or limits. "
+    "bad_deploy: a recent rollout introduced a change not covered above. "
+    "unknown: no clear fault found, or not enough evidence."
+)
 
 SUBMIT_SPEC = {"toolSpec": {
     "name": "submit_finding",
     "description": "Call exactly once when done. Report the root cause with evidence.",
     "inputSchema": {"json": {"type": "object", "properties": {
-        "root_cause_category": {"type": "string", "enum": CATEGORIES},
+        "root_cause_category": {"type": "string", "enum": CATEGORIES, "description": CATEGORY_HELP},
         "affected_object": {"type": "string", "description": "e.g. deployment/api in namespace shop"},
         "summary": {"type": "string", "description": "One or two sentences."},
         "evidence": {"type": "array", "items": {"type": "string"},
@@ -33,7 +49,10 @@ SYSTEM = """You are an SRE investigating a Kubernetes incident. You can only rea
 Work like this: look at the current state, form a hypothesis, check it with another tool, then decide.
 Prefer events, describe and rollout history before logs. Keep queries narrow.
 Only state facts you saw in tool output. If the evidence does not support a clear cause, use category
-"unknown" and a low confidence so a human takes over. When done, call submit_finding exactly once."""
+"unknown" and a low confidence so a human takes over. When done, call submit_finding exactly once.
+Stop as soon as you have evidence that explains the alert. Do not keep checking unrelated things.
+If pods are Ready, restart counts are not climbing and there are no Warning events, the system looks
+healthy: submit category "unknown" with low confidence after at most 4 tool calls."""
 
 
 def investigate(alert, verbose=True):
@@ -48,6 +67,10 @@ def investigate(alert, verbose=True):
                 "seconds": round(time.time() - start, 1), **usage, "tools_used": calls}
 
     for step in range(1, MAX_STEPS + 1):
+        if time.time() - start > MAX_SECONDS:
+            return {"root_cause_category": "unknown", "affected_object": "", "summary": "Time budget exceeded",
+                    "evidence": [], "confidence": 0, "next_step": "Human investigation needed",
+                    "escalate": True}, stats()
         msg, tin, tout = chat(SYSTEM, messages, TOOL_SPECS + [SUBMIT_SPEC])
         usage["input_tokens"] += tin
         usage["output_tokens"] += tout
