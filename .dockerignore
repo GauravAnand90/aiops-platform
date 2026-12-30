@@ -1,0 +1,7 @@
+.venv
+.git
+docs
+tests
+agent/evals/results
+**/__pycache__
+*.log
