@@ -1,6 +1,7 @@
-"""Model backends. The agent keeps messages in Bedrock Converse format; this file talks to Bedrock or Ollama."""
+"""Model backends. The agent keeps messages in Bedrock Converse format; this file talks to Bedrock, Ollama or Anthropic."""
 import json
 import os
+import time
 import uuid
 
 import requests
@@ -9,17 +10,22 @@ BACKEND = os.environ.get("LLM_BACKEND", "ollama")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b")
 BEDROCK_MODEL_ID = os.environ.get("BEDROCK_MODEL_ID")
+ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-4-5")
 REGION = os.environ.get("AWS_REGION", "us-east-2")
 
 
 def model_name():
-    return f"ollama/{OLLAMA_MODEL}" if BACKEND == "ollama" else f"bedrock/{BEDROCK_MODEL_ID}"
+    return {"ollama": f"ollama/{OLLAMA_MODEL}",
+            "bedrock": f"bedrock/{BEDROCK_MODEL_ID}",
+            "anthropic": f"anthropic/{ANTHROPIC_MODEL}"}[BACKEND]
 
 
 def chat(system, messages, tools, max_tokens=1500):
     """Returns (assistant message in Converse format, input tokens, output tokens)."""
     if BACKEND == "bedrock":
         return _bedrock(system, messages, tools, max_tokens)
+    if BACKEND == "anthropic":
+        return _anthropic(system, messages, tools, max_tokens)
     return _ollama(system, messages, tools, max_tokens)
 
 
@@ -35,6 +41,54 @@ def _bedrock(system, messages, tools, max_tokens):
     )
     u = resp["usage"]
     return resp["output"]["message"], u["inputTokens"], u["outputTokens"]
+
+
+def _anthropic(system, messages, tools, max_tokens):
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key:
+        raise RuntimeError("Set ANTHROPIC_API_KEY first")
+    msgs = []
+    for m in messages:
+        blocks = []
+        for b in m["content"]:
+            if "text" in b and b["text"]:
+                blocks.append({"type": "text", "text": b["text"]})
+            elif "toolUse" in b:
+                tu = b["toolUse"]
+                blocks.append({"type": "tool_use", "id": tu["toolUseId"], "name": tu["name"], "input": tu["input"]})
+            elif "toolResult" in b:
+                tr = b["toolResult"]
+                blocks.append({"type": "tool_result", "tool_use_id": tr["toolUseId"],
+                               "content": "\n".join(c.get("text", "") for c in tr["content"]),
+                               "is_error": tr.get("status") == "error"})
+        if blocks:
+            msgs.append({"role": m["role"], "content": blocks})
+    body = {"model": ANTHROPIC_MODEL, "max_tokens": max_tokens, "temperature": 0, "system": system,
+            "messages": msgs,
+            "tools": [{"name": t["toolSpec"]["name"], "description": t["toolSpec"]["description"],
+                       "input_schema": t["toolSpec"]["inputSchema"]["json"]} for t in tools]}
+    headers = {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
+    for attempt in range(5):
+        r = requests.post("https://api.anthropic.com/v1/messages", headers=headers, json=body, timeout=120)
+        if r.status_code in (429, 500, 529):
+            time.sleep(2 ** attempt)
+            continue
+        if r.status_code != 200:
+            raise RuntimeError(f"Anthropic API {r.status_code}: {r.text[:300]}")
+        break
+    else:
+        raise RuntimeError("Anthropic API: gave up after retries")
+    data = r.json()
+    content = []
+    for b in data["content"]:
+        if b["type"] == "text" and b["text"]:
+            content.append({"text": b["text"]})
+        elif b["type"] == "tool_use":
+            content.append({"toolUse": {"toolUseId": b["id"], "name": b["name"], "input": b["input"]}})
+    if not content:
+        content.append({"text": "(no output)"})
+    u = data["usage"]
+    return {"role": "assistant", "content": content}, u["input_tokens"], u["output_tokens"]
 
 
 def _to_ollama(system, messages):
