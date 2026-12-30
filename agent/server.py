@@ -24,6 +24,17 @@ log = logging.getLogger("aiops")
 app = FastAPI(title="aiops investigation agent")
 pending = {}                 # investigation id -> (namespace, deployment, expires_at)
 one_at_a_time = threading.Lock()  # keeps load and model cost predictable
+DEDUP_SECONDS = int(os.environ.get("DEDUP_SECONDS", "900"))
+recent = {}
+
+
+def recently_investigated(key):
+    """True if this (namespace, workload) was investigated in the last DEDUP_SECONDS."""
+    now = time.time()
+    if now - recent.get(key, 0) < DEDUP_SECONDS:
+        return True
+    recent[key] = now
+    return False
 
 
 def notify(text):
@@ -83,9 +94,14 @@ async def alertmanager(request: Request, background: BackgroundTasks):
     firing = [a for a in body.get("alerts", []) if a.get("status") == "firing"]
     metrics.ALERTS.inc(len(firing))
     groups = group_alerts(firing)
+    started = 0
     for g in groups:
+        if recently_investigated(g["key"]):
+            log.info(f"skip duplicate: {g['key'][1]} in {g['key'][0]} was investigated in the last {DEDUP_SECONDS // 60} min")
+            continue
         background.add_task(run_group, describe_group(g))
-    return {"alerts": len(firing), "incidents": len(groups)}
+        started += 1
+    return {"alerts": len(firing), "incidents": len(groups), "investigations_started": started}
 
 
 @app.post("/approve/{investigation_id}")
