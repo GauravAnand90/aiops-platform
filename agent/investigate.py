@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import uuid
@@ -55,6 +56,24 @@ If pods are Ready, restart counts are not climbing and there are no Warning even
 healthy: submit category "unknown" with low confidence after at most 4 tool calls."""
 
 
+TAG_RE = re.compile(r"</?(invoke|parameter|function_calls|step|result|tool_use|tool_result)\b[^>]*>")
+
+
+def clean_finding(finding):
+    """Strip leaked markup from model output and keep fields to expected types and sizes."""
+    def c(v, limit=600):
+        return TAG_RE.sub("", str(v)).strip()[:limit]
+    out = dict(finding)
+    for k in ("root_cause_category", "affected_object", "summary", "next_step"):
+        if k in out:
+            out[k] = c(out[k])
+    ev = out.get("evidence") or []
+    if not isinstance(ev, list):
+        ev = [ev]
+    out["evidence"] = [c(e, 300) for e in ev][:10]
+    return out
+
+
 def investigate(alert, verbose=True):
     inv_id = uuid.uuid4().hex[:8]
     messages = [{"role": "user", "content": [{"text": f"Alert: {alert}"}]}]
@@ -85,7 +104,7 @@ def investigate(alert, verbose=True):
         results = []
         for tu in tool_uses:
             if tu["name"] == "submit_finding":
-                finding = tu["input"]
+                finding = clean_finding(tu["input"])
                 try:
                     conf = float(finding.get("confidence", 0))
                 except (TypeError, ValueError):
