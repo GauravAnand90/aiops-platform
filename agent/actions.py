@@ -5,7 +5,7 @@ import re
 import subprocess
 import time
 
-AUDIT_FILE = os.path.join(os.path.dirname(__file__), "audit.log")
+AUDIT_FILE = os.environ.get("AUDIT_FILE", os.path.join(os.path.dirname(__file__), "audit.log"))
 ACTION_NAMESPACES = {"shop"}
 ROLLBACK_CATEGORIES = {"image_pull", "bad_deploy", "readiness_probe", "crash_loop"}
 MIN_CONFIDENCE = 0.8

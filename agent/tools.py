@@ -12,7 +12,20 @@ ALLOWED_NAMESPACES = {"shop", "kube-system", "monitoring"}
 ALLOWED_KINDS = {"pod", "deployment", "replicaset", "service", "configmap", "node"}
 NAME_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$")
 MAX_CHARS = 3000
-AUDIT_FILE = os.path.join(os.path.dirname(__file__), "audit.log")
+SECRET_PATTERNS = [
+    (re.compile(r"sk-ant-[A-Za-z0-9_-]{10,}"), "[REDACTED_ANTHROPIC_KEY]"),
+    (re.compile(r"AKIA[0-9A-Z]{16}"), "[REDACTED_AWS_KEY]"),
+    (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{16,}"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)(\s*[=:]\s*)\S+"), r"\1\2[REDACTED]"),
+]
+
+
+def redact(text):
+    """Remove things that look like secrets before tool output reaches the model."""
+    for pattern, replacement in SECRET_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return text
+AUDIT_FILE = os.environ.get("AUDIT_FILE", os.path.join(os.path.dirname(__file__), "audit.log"))
 
 
 def _trim(text):
@@ -126,7 +139,7 @@ TOOL_SPECS = [
 def run_tool(name, args, investigation_id):
     start = time.time()
     try:
-        out = FUNCTIONS[name](**args)
+        out = redact(FUNCTIONS[name](**args))
         ok = True
     except Exception as e:
         out, ok = f"error: {e}", False

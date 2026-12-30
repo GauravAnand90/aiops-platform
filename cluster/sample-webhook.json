@@ -1,0 +1,5 @@
+{"alerts": [
+  {"status": "firing", "labels": {"alertname": "ShopContainerWaiting", "namespace": "shop", "pod": "api-7f76d49568-pmvsf", "reason": "ImagePullBackOff"}, "startsAt": "2026-12-30T23:00:00.123456789Z"},
+  {"status": "firing", "labels": {"alertname": "ShopPodNotReady", "namespace": "shop", "pod": "api-7f76d49568-pmvsf"}, "startsAt": "2026-12-30T23:01:00.000Z"},
+  {"status": "resolved", "labels": {"alertname": "ShopPodNotReady", "namespace": "shop", "pod": "web-6b777bdfc7-dn4xl"}, "startsAt": "2026-12-30T22:40:00Z"}
+]}
