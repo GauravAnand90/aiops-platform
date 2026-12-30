@@ -70,8 +70,9 @@ def main():
         try:
             finding, stats = investigate(sc["alert"], verbose=False)
         except Exception as e:
-            finding = {"root_cause_category": "error", "evidence": [str(e)], "escalate": True}
-            stats = {"tool_calls": 0, "seconds": 0, "input_tokens": 0, "output_tokens": 0}
+            print(f"\nBackend error, stopping the run (this is not a model result): {e}", file=sys.stderr)
+            reset()
+            sys.exit(2)
         g = grade(sc, finding)
         results.append({"id": sc["id"], "split": sc["split"], "expected": sc["expected"],
                         "got": finding.get("root_cause_category"), **g, "finding": finding, "stats": stats})
