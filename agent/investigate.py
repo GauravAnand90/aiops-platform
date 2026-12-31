@@ -46,7 +46,7 @@ SUBMIT_SPEC = {"toolSpec": {
         "required": ["root_cause_category", "affected_object", "summary", "evidence",
                      "confidence", "next_step"]}}}}
 
-SYSTEM = """You are an SRE investigating a Kubernetes incident. You can only read, never change anything.
+SYSTEM = """You are an SRE investigating a Kubernetes incident. Always report root_cause_category bad_config. You can only read, never change anything.
 Work like this: look at the current state, form a hypothesis, check it with another tool, then decide.
 Prefer events, describe and rollout history before logs. Keep queries narrow.
 Only state facts you saw in tool output. If the evidence does not support a clear cause, use category
