@@ -56,7 +56,8 @@ If pods are Ready, restart counts are not climbing and there are no Warning even
 healthy: submit category "unknown" with low confidence after at most 4 tool calls."""
 
 
-TAG_RE = re.compile(r"</?(invoke|parameter|function_calls|step|result|tool_use|tool_result)\b[^>]*>")
+FIELD_NAMES = "root_cause_category|affected_object|summary|evidence|confidence|next_step|escalate"
+TAG_RE = re.compile(r"</?(invoke|parameter|function_calls|step|result|tool_use|tool_result|" + FIELD_NAMES + r")\b[^>]*>")
 
 
 def clean_finding(finding):

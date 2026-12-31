@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: agent
-          image: aiops-agent:0.2
+          image: aiops-agent:0.3
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
