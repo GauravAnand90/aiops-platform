@@ -2,12 +2,6 @@ name: agent-evals
 
 on:
   pull_request:
-    paths:
-      - "agent/**"
-      - "tests/**"
-      - "cluster/shop.yaml"
-      - "requirements.txt"
-      - ".github/workflows/agent-evals.yml"
   workflow_dispatch:
 
 permissions:
