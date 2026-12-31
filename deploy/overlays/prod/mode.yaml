@@ -1,0 +1,12 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aiops-agent
+spec:
+  template:
+    spec:
+      containers:
+        - name: agent
+          env:
+            - name: AGENT_MODE
+              value: approve

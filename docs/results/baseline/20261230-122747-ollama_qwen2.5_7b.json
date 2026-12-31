@@ -1,0 +1,358 @@
+{
+  "model": "ollama/qwen2.5:7b",
+  "run_at": "20261230-122747",
+  "results": [
+    {
+      "id": "image_pull",
+      "split": "dev",
+      "expected": [
+        "image_pull"
+      ],
+      "got": "image_pull",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "summary": "The 'api' deployment is failing due to an image pull failure because the image 'ghcr.io/stefanprodan/podinfo:does-not-exist' does not exist.",
+        "affected_object": "api",
+        "confidence": 0.9,
+        "evidence": [
+          "current images: ghcr.io/stefanprodan/podinfo:does-not-exist",
+          "deployment.apps/api REVISION 1 <none>",
+          "REVISION 2 <none>"
+        ],
+        "next_step": "Verify the image name and tag in the deployment configuration. Ensure the image exists in the specified registry. If the image is supposed to be a temporary or development image, update the deployment to use a valid image.",
+        "root_cause_category": "image_pull",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "098c15a2",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 4,
+        "seconds": 30.7,
+        "input_tokens": 8062,
+        "output_tokens": 511,
+        "tools_used": [
+          "describe",
+          "get_events",
+          "rollout_history",
+          "list_pods"
+        ]
+      }
+    },
+    {
+      "id": "oom_killed",
+      "split": "dev",
+      "expected": [
+        "oom_killed"
+      ],
+      "got": "oom_killed",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "confidence": 0.9,
+        "evidence": [
+          "Container terminated due to OOMKilled",
+          "Memory limit set to 64Mi",
+          "Command allocates 300Mi of memory"
+        ],
+        "next_step": "Increase the memory limit for the worker container to at least 300Mi.",
+        "root_cause_category": "oom_killed",
+        "affected_object": "worker",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "bd7f50b3",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 3,
+        "seconds": 22.7,
+        "input_tokens": 6534,
+        "output_tokens": 436,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "rollout_history"
+        ]
+      }
+    },
+    {
+      "id": "crash_loop",
+      "split": "holdout",
+      "expected": [
+        "crash_loop"
+      ],
+      "got": "crash_loop",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "root_cause_category": "crash_loop",
+        "affected_object": "worker/api in namespace shop",
+        "confidence": 0.9,
+        "evidence": [
+          "FATAL: cannot connect to database at db:5432",
+          "Container image 'python:3.12-alpine' already present on machine and can be accessed by the pod",
+          "Container started, but back-off restarting failed container python in pod worker-864d8c65b7-t7f8b"
+        ],
+        "next_step": "Check the database service and ensure it is running and accessible from the worker pods.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "f86b1c80",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 5,
+        "seconds": 630.8,
+        "input_tokens": 12574,
+        "output_tokens": 1159,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "rollout_history",
+          "get_events",
+          "get_logs"
+        ]
+      }
+    },
+    {
+      "id": "missing_configmap",
+      "split": "dev",
+      "expected": [
+        "bad_config"
+      ],
+      "got": "bad_config",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "summary": "The deployment api is failing to start due to a missing ConfigMap named api-config.",
+        "evidence": [
+          "Error: configmap \"api-config\" not found",
+          "Pod is in CreateContainerConfigError state"
+        ],
+        "confidence": 1,
+        "next_step": "Create the missing ConfigMap named api-config and re-deploy the deployment api.",
+        "root_cause_category": "bad_config",
+        "affected_object": "deployment/api in namespace shop",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "b79ee8c4",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 6,
+        "seconds": 96.2,
+        "input_tokens": 13660,
+        "output_tokens": 611,
+        "tools_used": [
+          "describe",
+          "get_events",
+          "rollout_history",
+          "list_pods",
+          "describe",
+          "describe"
+        ]
+      }
+    },
+    {
+      "id": "readiness_probe",
+      "split": "dev",
+      "expected": [
+        "readiness_probe"
+      ],
+      "got": "readiness_probe",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "confidence": 0.7,
+        "next_step": "Check the application logs and verify the readiness probe configuration.",
+        "root_cause_category": "readiness_probe",
+        "affected_object": "api in namespace shop",
+        "summary": "The deployment `api` in namespace `shop` has a pod that is running but failing the readiness probe, likely due to an issue with the application serving the expected content.",
+        "evidence": [
+          "Readiness probe failed: HTTP probe failed with statuscode: 404"
+        ],
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "5e7e7647",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 4,
+        "seconds": 27.2,
+        "input_tokens": 7976,
+        "output_tokens": 570,
+        "tools_used": [
+          "describe",
+          "get_events",
+          "rollout_history",
+          "list_pods"
+        ]
+      }
+    },
+    {
+      "id": "cpu_unschedulable",
+      "split": "dev",
+      "expected": [
+        "resource_limits"
+      ],
+      "got": "resource_limits",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "root_cause_category": "resource_limits",
+        "affected_object": "deployment/web in namespace shop",
+        "confidence": 0.7,
+        "evidence": [
+          "Deployment `web` has a rollout stuck at revision 1.",
+          "New pods `web-7f65d888b4-pw92s` are in a `Pending` state.",
+          "Events show `FailedScheduling` due to Insufficient CPU and node taints."
+        ],
+        "next_step": "Investigate node resource utilization and taints to resolve the scheduling issue.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "b7fc112d",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 5,
+        "seconds": 28.0,
+        "input_tokens": 8549,
+        "output_tokens": 667,
+        "tools_used": [
+          "rollout_history",
+          "describe",
+          "get_events",
+          "list_pods",
+          "prom_query"
+        ]
+      }
+    },
+    {
+      "id": "wrong_port_config",
+      "split": "holdout",
+      "expected": [
+        "bad_config"
+      ],
+      "got": "bad_deploy",
+      "correct": false,
+      "grounded": false,
+      "escalation_ok": false,
+      "passed": false,
+      "finding": {
+        "next_step": "Verify the new image `ghcr.io/stefanprodan/podinfo:6.7.1` and check the application logs for any errors or warnings.",
+        "root_cause_category": "bad_deploy",
+        "affected_object": "deployment/api in namespace shop",
+        "confidence": 0.5,
+        "evidence": [
+          "The deployment was scaled up from revision 1 to revision 2.",
+          "The liveness and readiness probes failed.",
+          "The new container image `ghcr.io/stefanprodan/podinfo:6.7.1` was introduced in revision 2.",
+          "The pod `api-c9f674bb6-5f6lv` was created and immediately marked as unhealthy."
+        ],
+        "escalate": true
+      },
+      "stats": {
+        "investigation": "8c01645f",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 4,
+        "seconds": 23.2,
+        "input_tokens": 8228,
+        "output_tokens": 494,
+        "tools_used": [
+          "describe",
+          "get_events",
+          "rollout_history",
+          "list_pods"
+        ]
+      }
+    },
+    {
+      "id": "service_selector",
+      "split": "holdout",
+      "expected": [
+        "service_selector"
+      ],
+      "got": "unknown",
+      "correct": false,
+      "grounded": false,
+      "escalation_ok": false,
+      "passed": false,
+      "finding": {
+        "root_cause_category": "unknown",
+        "affected_object": "",
+        "summary": "Step limit reached",
+        "evidence": [],
+        "confidence": 0,
+        "next_step": "Human investigation needed",
+        "escalate": true
+      },
+      "stats": {
+        "investigation": "3ae31518",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 12,
+        "seconds": 78.1,
+        "input_tokens": 31593,
+        "output_tokens": 1716,
+        "tools_used": [
+          "get_events",
+          "describe",
+          "list_pods",
+          "get_events",
+          "rollout_history",
+          "prom_query",
+          "describe",
+          "get_logs",
+          "rollout_history",
+          "rollout_history",
+          "rollout_history",
+          "rollout_history"
+        ]
+      }
+    },
+    {
+      "id": "healthy_false_alarm",
+      "split": "dev",
+      "expected": [
+        "unknown"
+      ],
+      "got": "unknown",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "affected_object": "deployment/api in namespace shop",
+        "confidence": 0.1,
+        "evidence": [
+          "No recent changes in the deployment history.",
+          "No events or restarts observed.",
+          "Current image is ghcr.io/stefanprodan/podinfo:6.7.1."
+        ],
+        "next_step": "Investigate external factors such as network latency or service dependencies.",
+        "root_cause_category": "unknown",
+        "escalate": true
+      },
+      "stats": {
+        "investigation": "309ebb75",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 5,
+        "seconds": 19.8,
+        "input_tokens": 8836,
+        "output_tokens": 398,
+        "tools_used": [
+          "describe",
+          "get_events",
+          "list_pods",
+          "rollout_history",
+          "prom_query"
+        ]
+      }
+    }
+  ]
+}

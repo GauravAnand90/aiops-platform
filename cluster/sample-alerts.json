@@ -1,0 +1,6 @@
+[
+  {"labels": {"alertname": "KubePodNotReady", "namespace": "shop", "pod": "api-7f76d49568-pmvsf"}, "startsAt": "2026-12-30T21:00:00Z"},
+  {"labels": {"alertname": "KubeContainerWaiting", "namespace": "shop", "pod": "api-7f76d49568-pmvsf"}, "startsAt": "2026-12-30T21:01:00Z"},
+  {"labels": {"alertname": "KubeDeploymentRolloutStuck", "namespace": "shop", "deployment": "api"}, "startsAt": "2026-12-30T21:04:00Z"},
+  {"labels": {"alertname": "KubePodNotReady", "namespace": "shop", "pod": "web-6b777bdfc7-dn4xl"}, "startsAt": "2026-12-30T21:02:00Z"}
+]

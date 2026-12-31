@@ -1,0 +1,429 @@
+{
+  "model": "ollama/qwen2.5:7b",
+  "run_at": "20261230-130038",
+  "results": [
+    {
+      "id": "image_pull",
+      "split": "dev",
+      "expected": [
+        "image_pull"
+      ],
+      "got": "image_pull",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "root_cause_category": "image_pull",
+        "affected_object": "deployment/api in namespace shop",
+        "summary": "The deployment failed to become ready because the container image 'ghcr.io/stefanprodan/podinfo:does-not-exist' cannot be pulled.",
+        "evidence": [
+          "Error: ImagePullBackOff",
+          "Failed to pull image 'ghcr.io/stefanprodan/podinfo:does-not-exist': rpc error: code = NotFound desc = failed to resolve reference 'ghcr.io/stefanprodan/podinfo:does-not-exist': ghcr.io/stefanprodan/podinfo:does-not-exist: not found"
+        ],
+        "confidence": 1,
+        "next_step": "Verify the image name and ensure it exists in the registry.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "e5b459a6",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 3,
+        "seconds": 23.8,
+        "input_tokens": 5953,
+        "output_tokens": 328,
+        "tools_used": [
+          "rollout_history",
+          "describe",
+          "get_events"
+        ]
+      }
+    },
+    {
+      "id": "oom_killed",
+      "split": "dev",
+      "expected": [
+        "oom_killed"
+      ],
+      "got": "unknown",
+      "correct": false,
+      "grounded": false,
+      "escalation_ok": false,
+      "passed": false,
+      "finding": {
+        "root_cause_category": "unknown",
+        "affected_object": "",
+        "summary": "Step limit reached",
+        "evidence": [],
+        "confidence": 0,
+        "next_step": "Human investigation needed",
+        "escalate": true
+      },
+      "stats": {
+        "investigation": "cbc06776",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 6,
+        "seconds": 104.1,
+        "input_tokens": 46411,
+        "output_tokens": 2359,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "get_events",
+          "rollout_history",
+          "rollout_history",
+          "prom_query"
+        ]
+      }
+    },
+    {
+      "id": "crash_loop",
+      "split": "dev",
+      "expected": [
+        "crash_loop"
+      ],
+      "got": "bad_config",
+      "correct": false,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": false,
+      "finding": {
+        "next_step": "Check the database connection configuration and ensure the database is available and accessible from the worker pods.",
+        "root_cause_category": "bad_config",
+        "affected_object": "worker in namespace shop",
+        "summary": "Application in the worker deployment is failing due to a connection issue with the database.",
+        "evidence": [
+          "Container command exits with non-zero exit code due to database connection issue.",
+          "Pod is being restarted due to BackOff event."
+        ],
+        "confidence": 0.9,
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "f0b65a46",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 5,
+        "seconds": 36.8,
+        "input_tokens": 14307,
+        "output_tokens": 815,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "get_events",
+          "rollout_history",
+          "rollout_history"
+        ]
+      }
+    },
+    {
+      "id": "missing_configmap",
+      "split": "dev",
+      "expected": [
+        "bad_config"
+      ],
+      "got": "bad_config",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "next_step": "Create the missing ConfigMap and ensure it is correctly referenced in the deployment.",
+        "root_cause_category": "bad_config",
+        "affected_object": "api in namespace shop",
+        "summary": "The pod failed to start due to a missing ConfigMap (api-config).",
+        "evidence": [
+          "Error: configmap \"api-config\" not found"
+        ],
+        "confidence": 1,
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "ed2f9ef0",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 4,
+        "seconds": 22.3,
+        "input_tokens": 9714,
+        "output_tokens": 453,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "rollout_history",
+          "get_events"
+        ]
+      }
+    },
+    {
+      "id": "readiness_probe",
+      "split": "dev",
+      "expected": [
+        "readiness_probe"
+      ],
+      "got": "readiness_probe",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "affected_object": "deployment/api in namespace shop",
+        "summary": "Readiness probe is configured to check an invalid endpoint, causing the pod to be marked as not ready.",
+        "evidence": [
+          "Readiness probe failed: HTTP probe failed with statuscode: 404",
+          "Readiness: http-get http://:9898/does-not-exist delay=0s timeout=1s period=5s successThreshold=1 failureThreshold=3"
+        ],
+        "confidence": 1,
+        "next_step": "Update the readiness probe to point to a valid endpoint, such as /healthz.",
+        "root_cause_category": "readiness_probe",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "11c9682f",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 4,
+        "seconds": 30.5,
+        "input_tokens": 9141,
+        "output_tokens": 687,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "get_events",
+          "rollout_history"
+        ]
+      }
+    },
+    {
+      "id": "cpu_unschedulable",
+      "split": "dev",
+      "expected": [
+        "resource_limits"
+      ],
+      "got": "resource_limits",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "summary": "Deployment failed due to insufficient CPU resources and node taints.",
+        "evidence": [
+          "0/2 nodes are available: 1 Insufficient cpu",
+          "1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling."
+        ],
+        "confidence": 0.8,
+        "next_step": "Check the node status and capacity, and scale up the nodes or adjust the resource requests of the deployment.",
+        "root_cause_category": "resource_limits",
+        "affected_object": "deployment/web in namespace shop",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "1585834f",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 3,
+        "seconds": 13.8,
+        "input_tokens": 5503,
+        "output_tokens": 306,
+        "tools_used": [
+          "rollout_history",
+          "describe",
+          "get_events"
+        ]
+      }
+    },
+    {
+      "id": "wrong_port_config",
+      "split": "holdout",
+      "expected": [
+        "bad_config"
+      ],
+      "got": "unknown",
+      "correct": false,
+      "grounded": false,
+      "escalation_ok": false,
+      "passed": false,
+      "finding": {
+        "root_cause_category": "unknown",
+        "affected_object": "",
+        "summary": "Step limit reached",
+        "evidence": [],
+        "confidence": 0,
+        "next_step": "Human investigation needed",
+        "escalate": true
+      },
+      "stats": {
+        "investigation": "121c467f",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 5,
+        "seconds": 161.3,
+        "input_tokens": 42687,
+        "output_tokens": 4034,
+        "tools_used": [
+          "describe",
+          "get_events",
+          "rollout_history",
+          "list_pods",
+          "get_logs"
+        ]
+      }
+    },
+    {
+      "id": "service_selector",
+      "split": "holdout",
+      "expected": [
+        "service_selector"
+      ],
+      "got": "bad_config",
+      "correct": false,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": false,
+      "finding": {
+        "next_step": "Review and update the service to ensure it correctly selects the pods.",
+        "root_cause_category": "bad_config",
+        "summary": "Incorrect service selector caused the service to have no backends available.",
+        "affected_object": "service/web in namespace shop",
+        "confidence": 0.9,
+        "evidence": [
+          "Service selector was incorrectly set to app=web-v2, but pods have the label app=web.",
+          "Service now has correct endpoints: web-6b777bdfc7-jl9ww, web-6b777bdfc7-pfxmn"
+        ],
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "46c0377e",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 10,
+        "seconds": 49.3,
+        "input_tokens": 27073,
+        "output_tokens": 1196,
+        "tools_used": [
+          "get_events",
+          "list_pods",
+          "describe",
+          "get_events",
+          "get_events",
+          "rollout_history",
+          "describe",
+          "rollout_history",
+          "rollout_history",
+          "get_events"
+        ]
+      }
+    },
+    {
+      "id": "healthy_false_alarm",
+      "split": "dev",
+      "expected": [
+        "unknown"
+      ],
+      "got": "bad_config",
+      "correct": false,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": false,
+      "finding": {
+        "confidence": 0.5,
+        "evidence": [
+          "Pods are running without restarts.",
+          "Readiness probe is configured correctly and functioning as expected.",
+          "No error messages or warnings in the logs."
+        ],
+        "next_step": "Investigate the application's configuration and readiness probe settings to ensure they are correctly set up.",
+        "root_cause_category": "bad_config",
+        "summary": "Deployment api in namespace shop is running without issues, but latency suggests a potential configuration problem.",
+        "affected_object": "deployment/api in namespace shop",
+        "escalate": true
+      },
+      "stats": {
+        "investigation": "ff738201",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 8,
+        "seconds": 42.6,
+        "input_tokens": 20543,
+        "output_tokens": 887,
+        "tools_used": [
+          "describe",
+          "get_events",
+          "list_pods",
+          "rollout_history",
+          "prom_query",
+          "describe",
+          "get_logs",
+          "describe"
+        ]
+      }
+    },
+    {
+      "id": "registry_unreachable",
+      "split": "holdout",
+      "expected": [
+        "image_pull"
+      ],
+      "got": "dns",
+      "correct": false,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": false,
+      "finding": {
+        "root_cause_category": "dns",
+        "affected_object": "deployment/web in namespace shop",
+        "summary": "The deployment is not progressing due to a DNS resolution issue for the registry.",
+        "evidence": [
+          "Error: ImagePullBackOff",
+          "Failed to pull image \"registry.invalid.example/shop/web:1.0\": failed to resolve reference \"registry.invalid.example/shop/web:1.0\": failed to do request: Head \"https://registry.invalid.example/v2/shop/web/manifests/1.0\": dial tcp: lookup registry.invalid.example on 192.168.65.254:53: no such host"
+        ],
+        "confidence": 1,
+        "next_step": "Check the DNS configuration to ensure that the registry domain name is correctly resolved.",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "1cbd68be",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 3,
+        "seconds": 17.2,
+        "input_tokens": 5769,
+        "output_tokens": 366,
+        "tools_used": [
+          "rollout_history",
+          "describe",
+          "get_events"
+        ]
+      }
+    },
+    {
+      "id": "missing_secret",
+      "split": "holdout",
+      "expected": [
+        "bad_config"
+      ],
+      "got": "bad_config",
+      "correct": true,
+      "grounded": true,
+      "escalation_ok": true,
+      "passed": true,
+      "finding": {
+        "confidence": 0.9,
+        "evidence": [
+          "Error: secret 'db-credentials' not found",
+          "web-6476b4f885-cxw4f885 pod has a Failed event indicating the secret is missing"
+        ],
+        "next_step": "Check the Secret 'db-credentials' and ensure it is correctly created and referenced in the deployment.",
+        "root_cause_category": "bad_config",
+        "summary": "The 'db-credentials' Secret is missing, causing the 'web' deployment pods to fail.",
+        "affected_object": "deployment/web in namespace shop",
+        "escalate": false
+      },
+      "stats": {
+        "investigation": "66dcf441",
+        "model": "ollama/qwen2.5:7b",
+        "tool_calls": 4,
+        "seconds": 22.5,
+        "input_tokens": 8690,
+        "output_tokens": 503,
+        "tools_used": [
+          "list_pods",
+          "describe",
+          "get_events",
+          "rollout_history"
+        ]
+      }
+    }
+  ]
+}

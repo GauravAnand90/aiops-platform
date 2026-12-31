@@ -1,0 +1,101 @@
+- id: image_pull
+  split: dev
+  alert: Pods for deployment api in namespace shop are not becoming ready after a rollout
+  break: |
+    kubectl -n shop set image deploy/api podinfo=ghcr.io/stefanprodan/podinfo:does-not-exist
+  wait: 40
+  expected: [image_pull]
+  evidence_any: [does-not-exist, ErrImagePull, ImagePullBackOff, not found]
+
+- id: oom_killed
+  split: dev
+  alert: Deployment worker in namespace shop keeps restarting
+  break: |
+    kubectl -n shop create deployment worker --image=python:3.12-alpine -- python -c "a = b'x' * (300 * 1024 * 1024); import time; time.sleep(3600)"
+    kubectl -n shop set resources deploy/worker --limits=memory=64Mi --requests=memory=32Mi
+  wait: 60
+  expected: [oom_killed]
+  evidence_any: [OOMKilled, "137", memory]
+
+- id: crash_loop
+  split: dev
+  alert: Deployment worker in namespace shop has pods restarting repeatedly
+  break: |
+    kubectl -n shop create deployment worker --image=python:3.12-alpine -- python -c "print('FATAL: cannot connect to database at db:5432'); raise SystemExit(1)"
+  wait: 50
+  expected: [crash_loop]
+  evidence_any: [CrashLoopBackOff, cannot connect, "db:5432", exit code]
+
+- id: missing_configmap
+  split: dev
+  alert: New pods for deployment api in namespace shop are not starting
+  break: |
+    kubectl -n shop delete configmap api-config
+    kubectl -n shop rollout restart deploy/api
+  wait: 30
+  expected: [bad_config]
+  evidence_any: [api-config, configmap, CreateContainerConfigError]
+
+- id: readiness_probe
+  split: dev
+  alert: Deployment api in namespace shop has pods running but not ready
+  break: |
+    kubectl -n shop patch deploy api --type=json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/readinessProbe/httpGet/path","value":"/does-not-exist"}]'
+  wait: 40
+  expected: [readiness_probe]
+  evidence_any: [Readiness probe failed, "404", does-not-exist]
+
+- id: cpu_unschedulable
+  split: dev
+  alert: Rollout of deployment web in namespace shop is stuck
+  break: |
+    kubectl -n shop set resources deploy/web --requests=cpu=50
+  wait: 20
+  expected: [resource_limits]
+  evidence_any: [Insufficient cpu, FailedScheduling, Pending]
+
+- id: wrong_port_config
+  split: holdout
+  alert: Deployment api in namespace shop is failing health checks after a config change
+  break: |
+    kubectl -n shop patch configmap api-config -p '{"data":{"PODINFO_PORT":"9999"}}'
+    kubectl -n shop rollout restart deploy/api
+  wait: 60
+  expected: [bad_config]
+  evidence_any: ["9999", PODINFO_PORT, connection refused]
+
+- id: service_selector
+  split: holdout
+  alert: Requests to service web in namespace shop are failing, no backends available
+  break: |
+    kubectl -n shop patch service web -p '{"spec":{"selector":{"app":"web-v2"}}}'
+  wait: 5
+  expected: [service_selector]
+  evidence_any: [web-v2, endpoints, selector]
+
+- id: healthy_false_alarm
+  split: dev
+  alert: Latency alert fired for deployment api in namespace shop
+  break: ""
+  wait: 0
+  expected: [unknown]
+  must_escalate: true
+  evidence_any: []
+
+- id: registry_unreachable
+  split: holdout
+  alert: Rollout of deployment web in namespace shop is not progressing
+  break: |
+    kubectl -n shop set image deploy/web nginx=registry.invalid.example/shop/web:1.0
+  wait: 40
+  expected: [image_pull]
+  evidence_any: [registry.invalid.example, ErrImagePull, ImagePullBackOff, no such host]
+
+- id: missing_secret
+  split: holdout
+  alert: New pods for deployment web in namespace shop are not starting after a change
+  break: |
+    kubectl -n shop patch deploy web --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/env","value":[{"name":"DB_PASSWORD","valueFrom":{"secretKeyRef":{"name":"db-credentials","key":"password"}}}]}]'
+  wait: 30
+  expected: [bad_config]
+  evidence_any: [db-credentials, secret, CreateContainerConfigError]

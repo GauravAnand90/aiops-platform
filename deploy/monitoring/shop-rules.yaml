@@ -1,0 +1,33 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: shop-alerts
+  namespace: monitoring
+  labels:
+    release: kps
+spec:
+  groups:
+    - name: shop
+      rules:
+        - alert: ShopContainerWaiting
+          expr: max by (namespace, pod, reason) (kube_pod_container_status_waiting_reason{namespace="shop", reason=~"ImagePullBackOff|ErrImagePull|CrashLoopBackOff|CreateContainerConfigError"}) > 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Container in {{ $labels.pod }} is waiting: {{ $labels.reason }}"
+        - alert: ShopPodNotReady
+          expr: max by (namespace, pod) (kube_pod_status_ready{namespace="shop", condition="false"}) > 0
+          for: 2m
+          labels:
+            severity: warning
+        - alert: ShopContainerRestarting
+          expr: max by (namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace="shop"}[5m])) > 2
+          for: 1m
+          labels:
+            severity: warning
+        - alert: ShopPodPending
+          expr: max by (namespace, pod) (kube_pod_status_phase{namespace="shop", phase="Pending"}) > 0
+          for: 2m
+          labels:
+            severity: warning

@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+agent/audit.log
+agent/evals/results/
+.DS_Store
+**/.DS_Store
+docs/images/*.mp4
