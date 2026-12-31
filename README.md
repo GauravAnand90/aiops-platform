@@ -6,7 +6,7 @@ Most of the work went into measuring it: 11 broken scenarios with known root cau
 
 ## Demo
 
-<!-- DEMO VIDEO: edit this file on GitHub, delete this line and drag docs/images/02-demo.mp4 here -->
+https://github.com/user-attachments/assets/e34939ad-1c9a-453d-aee4-809cd00288f7
 
 Alert to root cause with no human involved:
 
