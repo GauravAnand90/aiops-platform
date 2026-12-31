@@ -75,6 +75,23 @@ def clean_finding(finding):
     return out
 
 
+def validate_finding(f):
+    """Return a list of problems. An empty list means the finding can be used."""
+    problems = []
+    if f.get("root_cause_category") not in CATEGORIES:
+        problems.append(f"root_cause_category must be one of {CATEGORIES}")
+    if f.get("root_cause_category") != "unknown" and not f.get("evidence"):
+        problems.append("evidence must be a list with at least one exact fact from tool output, "
+                        "in the evidence field itself, not inside summary")
+    try:
+        conf = float(f.get("confidence"))
+        if not 0 <= conf <= 1:
+            problems.append("confidence must be between 0 and 1")
+    except (TypeError, ValueError):
+        problems.append("confidence must be a number between 0 and 1")
+    return problems
+
+
 def investigate(alert, verbose=True):
     inv_id = uuid.uuid4().hex[:8]
     messages = [{"role": "user", "content": [{"text": f"Alert: {alert}"}]}]
@@ -86,6 +103,7 @@ def investigate(alert, verbose=True):
         return {"investigation": inv_id, "model": model_name(), "tool_calls": len(calls),
                 "seconds": round(time.time() - start, 1), **usage, "tools_used": calls}
 
+    submit_retries = 1
     for step in range(1, MAX_STEPS + 1):
         if time.time() - start > MAX_SECONDS:
             return {"root_cause_category": "unknown", "affected_object": "", "summary": "Time budget exceeded",
@@ -106,12 +124,23 @@ def investigate(alert, verbose=True):
         for tu in tool_uses:
             if tu["name"] == "submit_finding":
                 finding = clean_finding(tu["input"])
+                problems = validate_finding(finding)
+                if problems and submit_retries > 0:
+                    submit_retries -= 1
+                    if verbose:
+                        print(f"[step {step}] finding rejected: {'; '.join(problems)}", file=sys.stderr)
+                    results.append({"toolResult": {"toolUseId": tu["toolUseId"], "content": [{"text":
+                        "Finding rejected: " + "; ".join(problems) + ". Fix these and call submit_finding again."}],
+                        "status": "error"}})
+                    continue
+                if problems:
+                    finding["validation_problems"] = problems
                 try:
                     conf = float(finding.get("confidence", 0))
                 except (TypeError, ValueError):
                     conf = 0.0
                 finding["escalate"] = finding.get("root_cause_category") not in CATEGORIES[:-1] \
-                    or conf < ESCALATE_BELOW
+                    or conf < ESCALATE_BELOW or bool(problems)
                 return finding, stats()
             out, ok = run_tool(tu["name"], tu["input"], inv_id)
             calls.append(tu["name"])
