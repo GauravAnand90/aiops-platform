@@ -4,6 +4,8 @@ An AI agent that investigates Kubernetes alerts the way an SRE would. When Alert
 
 Most of the work went into measuring it: 11 broken scenarios with known root causes, a grader, a held-out set, and a CI gate that blocks any prompt, tool or model change that lowers the score.
 
+**Built with:** Python, Kubernetes (kind), Prometheus, Alertmanager, Claude API, Ollama, FastAPI, Kustomize, GitHub Actions.
+
 ## Demo
 
 https://github.com/user-attachments/assets/e34939ad-1c9a-453d-aee4-809cd00288f7
@@ -139,6 +141,7 @@ Needs Docker, kind, kubectl, helm, Python 3.12 and an Anthropic API key (or Olla
 ```bash
 kind create cluster --config cluster/kind.yaml
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
 helm install kps prometheus-community/kube-prometheus-stack -n monitoring --create-namespace -f deploy/monitoring/kps-values.yaml
 kubectl apply -f cluster/shop.yaml -f deploy/monitoring/shop-rules.yaml
 kubectl -n monitoring port-forward svc/kps-prometheus 9091:9090 &
@@ -166,18 +169,22 @@ kubectl apply -k deploy/overlays/dev    # shadow mode, read-only
 ```
 
 ## Repo layout
+
+```
 agent/
-  tools.py read-only tools, allow-lists, redaction, audit log
-  investigate.py agent loop, finding cleanup and validation
-  llm.py backends: Anthropic, Bedrock, Ollama
-  grouping.py alert grouping
-  actions.py rollback policy and execution
-  respond.py CLI: investigate, propose, approve
-  server.py webhook service, approvals, metrics
-  metrics.py Prometheus metrics for the agent itself
-  evals/ scenarios and the eval runner
-tests/ unit tests (no cluster or model needed)
-cluster/ kind config, demo shop app, sample alerts
-deploy/ base and dev/prod overlays, alert rules, Alertmanager values
-docs/ eval results and screenshots
-.github/workflows/agent-evals.yml CI eval gate
+  tools.py         read-only tools, allow-lists, redaction, audit log
+  investigate.py   agent loop, finding cleanup and validation
+  llm.py           backends: Anthropic, Bedrock, Ollama
+  grouping.py      alert grouping
+  actions.py       rollback policy and execution
+  respond.py       CLI: investigate, propose, approve
+  server.py        webhook service, approvals, metrics
+  metrics.py       Prometheus metrics for the agent itself
+  evals/           scenarios and the eval runner
+tests/             unit tests (no cluster or model needed)
+cluster/           kind config, demo shop app, sample alerts
+deploy/            base and dev/prod overlays, alert rules, Alertmanager values
+docs/              eval results and screenshots
+prototype/         first version: one-shot alert analysis and RCA scripts, kept for history
+.github/workflows/agent-evals.yml   CI eval gate
+```
