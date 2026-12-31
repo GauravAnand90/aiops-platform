@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -43,7 +43,7 @@ jobs:
       PROM_URL: http://127.0.0.1:9
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -53,8 +53,7 @@ jobs:
           cluster_name: aiops-ci
       - name: Pre-load the worker image used by some scenarios
         run: |
-          docker pull python:3.12-alpine
-          kind load docker-image python:3.12-alpine --name aiops-ci
+          docker exec aiops-ci-control-plane crictl pull python:3.12-alpine
       - name: Deploy the shop app
         run: |
           kubectl apply -f cluster/shop.yaml
@@ -64,7 +63,7 @@ jobs:
         run: python -m agent.evals.run_evals --min-pass 0.8 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload eval results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: eval-results
           path: agent/evals/results/
