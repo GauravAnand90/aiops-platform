@@ -60,7 +60,10 @@ jobs:
           kubectl -n shop rollout status deploy/api --timeout=180s
           kubectl -n shop rollout status deploy/web --timeout=180s
       - name: Run evals (gate at 80%)
-        run: python -m agent.evals.run_evals --min-pass 0.8 | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m agent.evals.run_evals --min-pass 0.8 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload eval results
         if: always()
         uses: actions/upload-artifact@v5
